@@ -1,0 +1,79 @@
+---
+title: "STA 137 Project 1"
+author: "Jessica Yamashiro"
+date: "2026-03-11"
+output: pdf_document
+---
+```{r}
+install.packages("tidyverse")
+library(tidyverse)
+library(stats)
+```
+
+```{r}
+# original plot
+co2 = read_csv("co2_mm_gl.csv", comment = "#")
+co2 = co2["average"]
+ts_co2 = ts(co2, start = 1979, frequency = 12)
+plot(ts_co2,
+     main = "Global Monthly Mean CO2 (1979–2025)",
+     xlab = "Time", ylab = "CO2 (ppm)")
+```
+
+```{r}
+# least squares
+t = 1:length(ts_co2)
+t2 = t*t
+lsfit1 = lm(ts_co2 ~ t)
+lsfit2 = lm(ts_co2 ~ t + t2)
+
+plot(t, ts_co2, type = 'l', lwd = 1.5,
+     main = "Global Monthly Mean CO2 (1979–2025) with Estimated Least Squares",
+     xlab = "Time", ylab = "CO2 (ppm)")
+lines(lsfit2$fit, col = "deeppink", lwd = 1.7)
+
+```
+```{r}
+# differencing (Work in progress)
+# removing trend
+d1 = diff(ts_co2)
+plot(d1) 
+
+# removal of seasonal effects
+lag12 = diff(d1)
+plot(lag12)
+
+```
+
+```{r}
+# estimated seasonal component
+hatm = stats::filter(ts_co2, sides = 2, c(0.5, rep(1,11), 0.5) / 12)
+A = matrix(ts_co2, ncol = 12, byrow = "TRUE")
+M = matrix(hatm, ncol = 12, byrow = "TRUE")
+mu = array(0, 12)
+for (k in 1:6) mu[k] = sum(A[2:6, k] - M[2:6,k]) / 46
+for (k in 7:12) mu[k] = sum(A[1:5, k] - M[1:5,k]) / 46
+hats = rep(mu - mean(mu), 47)
+plot(hats, type = 'l',
+     main = "Estimated Seasonal Component")
+
+
+# estimated trend component from deseasonlized data
+desea = ts_co2 - hats
+t = 1:length(ts_co2); t2 = t*t
+deseafit = lm(desea~t+t2)
+
+# plotting least squares over deaseasonlized data
+plot(t, desea, 
+     type = "l",
+     lwd = 1.5,
+     main = "Deseasonlized Data with Least Squares")
+lines(deseafit$fit, col = 'red', lwd = 1.2)
+```
+
+
+
+
+
+
+
